@@ -1,0 +1,62 @@
+@page "/prestamos"
+@inject InventarioService Svc
+
+<h2>Préstamos</h2>
+<div class="d-flex gap-2 mb-3">
+    <input class="form-control" placeholder="Buscar persona o serie..." @bind="q" @bind:event="oninput" @onkeyup="Reload" />
+    <button class="btn btn-primary" @onclick="@(() => editing = new Prestamo())"><i class="bi bi-plus"></i> Nuevo</button>
+</div>
+
+@if (data != null)
+{
+    <table class="table table-hover bg-white shadow-sm">
+        <thead><tr><th>Persona</th><th>Equipo</th><th>Salida</th><th>Dev. estimada</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var p in data.Items)
+            {
+                <tr><td>@p.PersonaNombre</td><td>@p.Equipo?.Marca @p.Equipo?.Modelo (@p.Equipo?.NumeroSerie)</td>
+                    <td>@p.FechaSalida.ToString("yyyy-MM-dd")</td><td>@p.FechaDevolucionEstimada?.ToString("yyyy-MM-dd")</td>
+                    <td><span class="badge bg-@(p.Estado == "activo" ? "info" : "secondary")">@p.Estado</span></td>
+                    <td class="text-end">
+                        @if (p.Estado == "activo") { <button class="btn btn-sm btn-success" @onclick="@(() => Devolver(p.Id))">Devolver</button> }
+                        <button class="btn btn-sm btn-outline-danger" @onclick="@(() => Del(p.Id))"><i class="bi bi-trash"></i></button>
+                    </td></tr>
+            }
+        </tbody>
+    </table>
+    <Paginator Page="page" TotalPages="data.TotalPages" PageChanged="x => { page = x; Reload(); }" />
+}
+
+@if (editing != null)
+{
+    <div class="modal d-block" style="background:rgba(0,0,0,.5)"><div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5>Nuevo préstamo</h5><button class="btn-close" @onclick="@(() => editing = null)"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label>Equipo *</label>
+                <select class="form-select" @bind="editing.EquipoId">
+                    <option value="0">--</option>
+                    @foreach (var e in equipos) { <option value="@e.Id">@e.Marca @e.Modelo - @e.NumeroSerie</option> }
+                </select></div>
+            <div class="mb-2"><label>Persona *</label><input class="form-control" @bind="editing.PersonaNombre" /></div>
+            <div class="row g-2">
+                <div class="col"><label>Identificación</label><input class="form-control" @bind="editing.PersonaIdentificacion" /></div>
+                <div class="col"><label>Contacto</label><input class="form-control" @bind="editing.PersonaContacto" /></div>
+            </div>
+            <div class="mb-2 mt-1"><label>Motivo</label><input class="form-control" @bind="editing.Motivo" /></div>
+            <div class="row g-2">
+                <div class="col"><label>Salida</label><input type="date" class="form-control" @bind="editing.FechaSalida" /></div>
+                <div class="col"><label>Devolución est.</label><input type="date" class="form-control" @bind="editing.FechaDevolucionEstimada" /></div>
+            </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-secondary" @onclick="@(() => editing = null)">Cancelar</button><button class="btn btn-primary" @onclick="Save">Guardar</button></div>
+    </div></div></div>
+}
+
+@code {
+    PagedResult<Prestamo>? data; string? q; int page = 1; Prestamo? editing; List<Equipo> equipos = new();
+    protected override async Task OnInitializedAsync() { equipos = (await Svc.GetEquiposAsync(null, 1, 1000)).Items; await Reload(); }
+    async Task Reload() => data = await Svc.GetPrestamosAsync(q, page);
+    async Task Save() { await Svc.SavePrestamoAsync(editing!); editing = null; await Reload(); }
+    async Task Devolver(int id) { await Svc.DevolverAsync(id); await Reload(); }
+    async Task Del(int id) { await Svc.DeletePrestamoAsync(id); await Reload(); }
+}

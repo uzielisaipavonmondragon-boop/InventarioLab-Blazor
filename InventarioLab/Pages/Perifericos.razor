@@ -1,0 +1,60 @@
+@page "/perifericos"
+@inject InventarioService Svc
+
+<h2>Periféricos</h2>
+<div class="d-flex gap-2 mb-3">
+    <input class="form-control" placeholder="Buscar..." @bind="q" @bind:event="oninput" @onkeyup="Reload" />
+    <button class="btn btn-primary" @onclick="@(() => Edit(new Periferico()))"><i class="bi bi-plus"></i> Nuevo</button>
+</div>
+
+@if (data != null)
+{
+    <table class="table table-hover bg-white shadow-sm">
+        <thead><tr><th>Tipo</th><th>Marca</th><th>Modelo</th><th>Serie</th><th>Cant.</th><th>Lab</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var p in data.Items)
+            {
+                <tr><td>@p.Tipo</td><td>@p.Marca</td><td>@p.Modelo</td><td>@p.NumeroSerie</td><td>@p.Cantidad</td><td>@p.Laboratorio?.Nombre</td><td>@p.Estado</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary" @onclick="@(() => Edit(p))"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="@(() => Del(p.Id))"><i class="bi bi-trash"></i></button>
+                    </td></tr>
+            }
+        </tbody>
+    </table>
+    <Paginator Page="page" TotalPages="data.TotalPages" PageChanged="x => { page = x; Reload(); }" />
+}
+
+@if (editing != null)
+{
+    <div class="modal d-block" style="background:rgba(0,0,0,.5)"><div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5>Periférico</h5><button class="btn-close" @onclick="@(() => editing = null)"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label>Tipo *</label><input class="form-control" @bind="editing.Tipo" placeholder="Teclado, Mouse, Monitor..." /></div>
+            <div class="row g-2">
+                <div class="col"><label>Marca</label><input class="form-control" @bind="editing.Marca" /></div>
+                <div class="col"><label>Modelo</label><input class="form-control" @bind="editing.Modelo" /></div>
+            </div>
+            <div class="row g-2 mt-1">
+                <div class="col"><label>Serie</label><input class="form-control" @bind="editing.NumeroSerie" /></div>
+                <div class="col"><label>Cantidad</label><input type="number" class="form-control" @bind="editing.Cantidad" /></div>
+            </div>
+            <div class="mt-1"><label>Laboratorio</label>
+                <select class="form-select" @bind="editing.LaboratorioId">
+                    <option value="">--</option>
+                    @foreach (var l in labs) { <option value="@l.Id">@l.Nombre</option> }
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-secondary" @onclick="@(() => editing = null)">Cancelar</button><button class="btn btn-primary" @onclick="Save">Guardar</button></div>
+    </div></div></div>
+}
+
+@code {
+    PagedResult<Periferico>? data; string? q; int page = 1; Periferico? editing; List<Laboratorio> labs = new();
+    protected override async Task OnInitializedAsync() { labs = await Svc.GetLaboratoriosAsync(); await Reload(); }
+    async Task Reload() => data = await Svc.GetPerifericosAsync(q, page);
+    void Edit(Periferico p) => editing = p;
+    async Task Save() { await Svc.SavePerifericoAsync(editing!); editing = null; await Reload(); }
+    async Task Del(int id) { await Svc.DeletePerifericoAsync(id); await Reload(); }
+}

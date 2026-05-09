@@ -1,0 +1,20 @@
+@inherits LayoutComponentBase
+
+<div class="d-flex" style="min-height:100vh;">
+    <nav class="bg-dark text-white p-3" style="width:240px;">
+        <h5 class="mb-4"><i class="bi bi-pc-display"></i> Inventario Lab</h5>
+        <ul class="nav nav-pills flex-column">
+            <li class="nav-item"><NavLink class="nav-link text-white" href="/" Match="NavLinkMatch.All"><i class="bi bi-speedometer2"></i> Dashboard</NavLink></li>
+            <li class="nav-item"><NavLink class="nav-link text-white" href="/laboratorios"><i class="bi bi-building"></i> Laboratorios</NavLink></li>
+            <li class="nav-item"><NavLink class="nav-link text-white" href="/equipos"><i class="bi bi-pc"></i> Equipos</NavLink></li>
+            <li class="nav-item"><NavLink class="nav-link text-white" href="/perifericos"><i class="bi bi-mouse"></i> Periféricos</NavLink></li>
+            <li class="nav-item"><NavLink class="nav-link text-white" href="/software"><i class="bi bi-window"></i> Software</NavLink></li>
+            <li class="nav-item"><NavLink class="nav-link text-white" href="/prestamos"><i class="bi bi-arrow-left-right"></i> Préstamos</NavLink></li>
+            <li class="nav-item"><NavLink class="nav-link text-white" href="/mantenimientos"><i class="bi bi-tools"></i> Mantenimientos</NavLink></li>
+            <li class="nav-item"><NavLink class="nav-link text-white" href="/reportes"><i class="bi bi-file-earmark-pdf"></i> Reportes</NavLink></li>
+        </ul>
+    </nav>
+    <main class="flex-grow-1 p-4 bg-light">
+        @Body
+    </main>
+</div>

@@ -1,0 +1,36 @@
+@page "/"
+@inject InventarioService Svc
+
+<h2 class="mb-4">Dashboard</h2>
+@if (stats == null) { <p>Cargando...</p> }
+else
+{
+    <div class="row g-3">
+        @foreach (var c in cards)
+        {
+            <div class="col-md-3 col-sm-6">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <div class="text-muted small">@c.Label</div>
+                        <div class="h3 mb-0"><i class="bi @c.Icon text-@c.Color"></i> @stats[c.Key]</div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    Dictionary<string, int>? stats;
+    record Card(string Key, string Label, string Icon, string Color);
+    List<Card> cards = new() {
+        new("total","Total equipos","bi-pc-display","primary"),
+        new("operativos","Operativos","bi-check-circle","success"),
+        new("mantenimiento","En mantenimiento","bi-tools","warning"),
+        new("prestados","Prestados","bi-arrow-left-right","info"),
+        new("prestamosActivos","Préstamos activos","bi-clock-history","info"),
+        new("mantPendientes","Mant. pendientes","bi-exclamation-triangle","warning"),
+        new("laboratorios","Laboratorios","bi-building","primary"),
+    };
+    protected override async Task OnInitializedAsync() => stats = await Svc.GetStatsAsync();
+}

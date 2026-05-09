@@ -1,0 +1,18 @@
+@if (TotalPages > 1)
+{
+    <nav><ul class="pagination">
+        <li class="page-item @(Page <= 1 ? "disabled" : "")"><button class="page-link" @onclick="@(() => Go(Page - 1))">«</button></li>
+        @for (int i = 1; i <= TotalPages; i++)
+        {
+            var p = i;
+            <li class="page-item @(p == Page ? "active" : "")"><button class="page-link" @onclick="@(() => Go(p))">@p</button></li>
+        }
+        <li class="page-item @(Page >= TotalPages ? "disabled" : "")"><button class="page-link" @onclick="@(() => Go(Page + 1))">»</button></li>
+    </ul></nav>
+}
+@code {
+    [Parameter] public int Page { get; set; }
+    [Parameter] public int TotalPages { get; set; }
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+    Task Go(int p) => PageChanged.InvokeAsync(p);
+}

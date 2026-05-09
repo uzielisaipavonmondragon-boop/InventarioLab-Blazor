@@ -1,0 +1,44 @@
+@page "/reportes"
+@inject ReportService Rep
+@inject IJSRuntime JS
+
+<h2>Reportes en PDF</h2>
+<div class="row g-3 mt-2">
+    @foreach (var r in reps)
+    {
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5><i class="bi bi-file-earmark-pdf text-danger"></i> @r.Title</h5>
+                    <p class="text-muted small">@r.Desc</p>
+                    <button class="btn btn-primary mt-auto" @onclick="@(() => Download(r))" disabled="@busy">
+                        <i class="bi bi-download"></i> Descargar
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    bool busy;
+    record Rep(string Key, string Title, string Desc);
+    List<Rep> reps = new() {
+        new("inv", "Inventario por laboratorio", "Equipos agrupados por laboratorio"),
+        new("prest", "Préstamos activos", "Lista de préstamos pendientes de devolución"),
+        new("mant", "Histórico de mantenimientos", "Registro completo de mantenimientos realizados"),
+    };
+    async Task Download(Rep r)
+    {
+        busy = true;
+        byte[] bytes = r.Key switch {
+            "inv" => await Rep.InventarioPorLaboratorioAsync(),
+            "prest" => await Rep.PrestamosActivosAsync(),
+            _ => await Rep.HistorialMantenimientosAsync(),
+        };
+        var b64 = Convert.ToBase64String(bytes);
+        await JS.InvokeVoidAsync("eval",
+            $"(function(){{var a=document.createElement('a');a.href='data:application/pdf;base64,{b64}';a.download='{r.Key}-{DateTime.Now:yyyyMMdd}.pdf';a.click();}})()");
+        busy = false;
+    }
+}

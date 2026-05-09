@@ -1,0 +1,59 @@
+@page "/laboratorios"
+@inject InventarioService Svc
+
+<h2>Laboratorios</h2>
+<div class="d-flex gap-2 mb-3">
+    <input class="form-control" placeholder="Buscar..." @bind="q" @bind:event="oninput" @onkeyup="Reload" />
+    <button class="btn btn-primary" @onclick="@(() => Edit(new Laboratorio()))"><i class="bi bi-plus"></i> Nuevo</button>
+</div>
+
+@if (data != null)
+{
+    <table class="table table-hover bg-white shadow-sm">
+        <thead><tr><th>Nombre</th><th>Área</th><th>Ubicación</th><th>Responsable</th><th>Capacidad</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var l in data.Items)
+            {
+                <tr><td>@l.Nombre</td><td>@l.Area</td><td>@l.Ubicacion</td><td>@l.Responsable</td><td>@l.Capacidad</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary" @onclick="@(() => Edit(l))"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="@(() => Del(l.Id))"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <Paginator Page="page" TotalPages="data.TotalPages" PageChanged="p => { page = p; Reload(); }" />
+}
+
+@if (editing != null)
+{
+    <div class="modal d-block" style="background:rgba(0,0,0,.5)">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5>@(editing.Id == 0 ? "Nuevo" : "Editar") laboratorio</h5><button class="btn-close" @onclick="@(() => editing = null)"></button></div>
+                <div class="modal-body">
+                    <div class="mb-2"><label>Nombre *</label><input class="form-control" @bind="editing.Nombre" /></div>
+                    <div class="row g-2">
+                        <div class="col"><label>Área</label><input class="form-control" @bind="editing.Area" /></div>
+                        <div class="col"><label>Ubicación</label><input class="form-control" @bind="editing.Ubicacion" /></div>
+                    </div>
+                    <div class="row g-2 mt-1">
+                        <div class="col"><label>Responsable</label><input class="form-control" @bind="editing.Responsable" /></div>
+                        <div class="col"><label>Capacidad</label><input type="number" class="form-control" @bind="editing.Capacidad" /></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-secondary" @onclick="@(() => editing = null)">Cancelar</button><button class="btn btn-primary" @onclick="Save">Guardar</button></div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    PagedResult<Laboratorio>? data; string? q; int page = 1; Laboratorio? editing;
+    protected override Task OnInitializedAsync() => Reload();
+    async Task Reload() => data = await Svc.GetLaboratoriosPagedAsync(q, page);
+    void Edit(Laboratorio l) => editing = l;
+    async Task Save() { await Svc.SaveLaboratorioAsync(editing!); editing = null; await Reload(); }
+    async Task Del(int id) { await Svc.DeleteLaboratorioAsync(id); await Reload(); }
+}

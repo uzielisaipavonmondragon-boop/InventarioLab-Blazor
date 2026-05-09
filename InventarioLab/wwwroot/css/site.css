@@ -1,0 +1,3 @@
+html, body { font-family: 'Segoe UI', sans-serif; }
+.nav-link.active { background-color: #0d6efd !important; }
+#blazor-error-ui { background:#b32121; color:white; bottom:0; display:none; padding:1rem; position:fixed; width:100%; }

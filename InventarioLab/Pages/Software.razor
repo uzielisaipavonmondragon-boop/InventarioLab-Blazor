@@ -1,0 +1,50 @@
+@page "/software"
+@inject InventarioService Svc
+
+<h2>Software</h2>
+<div class="d-flex gap-2 mb-3">
+    <input class="form-control" placeholder="Buscar..." @bind="q" @bind:event="oninput" @onkeyup="Reload" />
+    <button class="btn btn-primary" @onclick="@(() => editing = new Software())"><i class="bi bi-plus"></i> Nuevo</button>
+</div>
+
+@if (data != null)
+{
+    <table class="table table-hover bg-white shadow-sm">
+        <thead><tr><th>Nombre</th><th>Versión</th><th>Licencia</th><th>Vencimiento</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var s in data.Items)
+            {
+                <tr><td>@s.Nombre</td><td>@s.Version</td><td>@s.Licencia</td><td>@s.Vencimiento?.ToString("yyyy-MM-dd")</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary" @onclick="@(() => editing = s)"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="@(() => Del(s.Id))"><i class="bi bi-trash"></i></button>
+                    </td></tr>
+            }
+        </tbody>
+    </table>
+    <Paginator Page="page" TotalPages="data.TotalPages" PageChanged="x => { page = x; Reload(); }" />
+}
+
+@if (editing != null)
+{
+    <div class="modal d-block" style="background:rgba(0,0,0,.5)"><div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5>Software</h5><button class="btn-close" @onclick="@(() => editing = null)"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label>Nombre *</label><input class="form-control" @bind="editing.Nombre" /></div>
+            <div class="row g-2"><div class="col"><label>Versión</label><input class="form-control" @bind="editing.Version" /></div>
+            <div class="col"><label>Licencia</label>
+                <select class="form-select" @bind="editing.Licencia"><option>libre</option><option>propietaria</option></select>
+            </div></div>
+            <div class="mt-1"><label>Vencimiento</label><input type="date" class="form-control" @bind="editing.Vencimiento" /></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-secondary" @onclick="@(() => editing = null)">Cancelar</button><button class="btn btn-primary" @onclick="Save">Guardar</button></div>
+    </div></div></div>
+}
+
+@code {
+    PagedResult<Software>? data; string? q; int page = 1; Software? editing;
+    protected override Task OnInitializedAsync() => Reload();
+    async Task Reload() => data = await Svc.GetSoftwareAsync(q, page);
+    async Task Save() { await Svc.SaveSoftwareAsync(editing!); editing = null; await Reload(); }
+    async Task Del(int id) { await Svc.DeleteSoftwareAsync(id); await Reload(); }
+}

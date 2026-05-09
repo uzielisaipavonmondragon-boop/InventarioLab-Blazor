@@ -1,0 +1,74 @@
+@page "/equipos"
+@inject InventarioService Svc
+
+<h2>Equipos (Hardware)</h2>
+<div class="d-flex gap-2 mb-3">
+    <input class="form-control" placeholder="Buscar marca, serie..." @bind="q" @bind:event="oninput" @onkeyup="Reload" />
+    <button class="btn btn-primary" @onclick="@(() => Edit(new Equipo()))"><i class="bi bi-plus"></i> Nuevo</button>
+</div>
+
+@if (data != null)
+{
+    <table class="table table-hover bg-white shadow-sm">
+        <thead><tr><th>Tipo</th><th>Marca</th><th>Modelo</th><th>Serie</th><th>Laboratorio</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var e in data.Items)
+            {
+                <tr><td>@e.Tipo</td><td>@e.Marca</td><td>@e.Modelo</td><td>@e.NumeroSerie</td><td>@e.Laboratorio?.Nombre</td>
+                    <td><span class="badge bg-@Color(e.Estado)">@e.Estado</span></td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary" @onclick="@(() => Edit(e))"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="@(() => Del(e.Id))"><i class="bi bi-trash"></i></button>
+                    </td></tr>
+            }
+        </tbody>
+    </table>
+    <Paginator Page="page" TotalPages="data.TotalPages" PageChanged="p => { page = p; Reload(); }" />
+}
+
+@if (editing != null)
+{
+    <div class="modal d-block" style="background:rgba(0,0,0,.5)">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header"><h5>@(editing.Id == 0 ? "Nuevo" : "Editar") equipo</h5><button class="btn-close" @onclick="@(() => editing = null)"></button></div>
+                <div class="modal-body">
+                    <div class="row g-2">
+                        <div class="col-md-4"><label>Tipo</label>
+                            <select class="form-select" @bind="editing.Tipo">
+                                <option>PC</option><option>Laptop</option><option>Servidor</option><option>Impresora</option><option>Proyector</option>
+                            </select></div>
+                        <div class="col-md-4"><label>Marca *</label><input class="form-control" @bind="editing.Marca" /></div>
+                        <div class="col-md-4"><label>Modelo *</label><input class="form-control" @bind="editing.Modelo" /></div>
+                        <div class="col-md-4"><label>N° Serie *</label><input class="form-control" @bind="editing.NumeroSerie" /></div>
+                        <div class="col-md-4"><label>Estado</label>
+                            <select class="form-select" @bind="editing.Estado">
+                                <option value="operativo">Operativo</option><option value="mantenimiento">Mantenimiento</option>
+                                <option value="prestado">Prestado</option><option value="baja">Baja</option>
+                            </select></div>
+                        <div class="col-md-4"><label>Laboratorio</label>
+                            <select class="form-select" @bind="editing.LaboratorioId">
+                                <option value="">--</option>
+                                @foreach (var l in labs) { <option value="@l.Id">@l.Nombre</option> }
+                            </select></div>
+                        <div class="col-md-3"><label>CPU</label><input class="form-control" @bind="editing.Cpu" /></div>
+                        <div class="col-md-3"><label>RAM</label><input class="form-control" @bind="editing.Ram" /></div>
+                        <div class="col-md-3"><label>Almacenamiento</label><input class="form-control" @bind="editing.Almacenamiento" /></div>
+                        <div class="col-md-3"><label>SO</label><input class="form-control" @bind="editing.SistemaOperativo" /></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-secondary" @onclick="@(() => editing = null)">Cancelar</button><button class="btn btn-primary" @onclick="Save">Guardar</button></div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    PagedResult<Equipo>? data; string? q; int page = 1; Equipo? editing; List<Laboratorio> labs = new();
+    protected override async Task OnInitializedAsync() { labs = await Svc.GetLaboratoriosAsync(); await Reload(); }
+    async Task Reload() => data = await Svc.GetEquiposAsync(q, page);
+    void Edit(Equipo e) => editing = e;
+    async Task Save() { await Svc.SaveEquipoAsync(editing!); editing = null; await Reload(); }
+    async Task Del(int id) { await Svc.DeleteEquipoAsync(id); await Reload(); }
+    string Color(string s) => s switch { "operativo" => "success", "mantenimiento" => "warning", "prestado" => "info", _ => "secondary" };
+}
